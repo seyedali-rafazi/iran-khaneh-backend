@@ -19,9 +19,15 @@ async function bootstrap() {
     }),
   );
 
-  const frontendUrl = config.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+  const frontendUrl =
+    config.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+  const allowedOrigins = frontendUrl
+    .split(',')
+    .map((u) => u.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
   app.enableCors({
-    origin: frontendUrl.split(',').map((u) => u.trim()),
+    origin: allowedOrigins,
     credentials: true,
   });
 

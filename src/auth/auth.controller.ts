@@ -13,7 +13,13 @@ import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './current-user.decorator';
-import { LoginDto, RegisterDto, UpdateProfileDto } from './dto/auth.dto';
+import {
+  LoginDto,
+  RegisterDto,
+  ResendVerificationDto,
+  UpdateProfileDto,
+  VerifyEmailDto,
+} from './dto/auth.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 const COOKIE_NAME = 'access_token';
@@ -207,11 +213,33 @@ export class AuthController {
   @Post('register')
   async register(
     @Body() dto: RegisterDto,
+    @Req() req: Request,
+  ) {
+    const requestedOrigin =
+      (req.headers.origin as string | undefined) || undefined;
+    const frontendOrigin = this.resolveFrontendOrigin(requestedOrigin);
+    return this.authService.register(dto, frontendOrigin);
+  }
+
+  @Post('verify-email')
+  async verifyEmail(
+    @Body() dto: VerifyEmailDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.register(dto);
+    const result = await this.authService.verifyEmail(dto.token);
     setAuthCookie(res, result.accessToken);
     return result;
+  }
+
+  @Post('resend-verification')
+  async resendVerification(
+    @Body() dto: ResendVerificationDto,
+    @Req() req: Request,
+  ) {
+    const requestedOrigin =
+      (req.headers.origin as string | undefined) || undefined;
+    const frontendOrigin = this.resolveFrontendOrigin(requestedOrigin);
+    return this.authService.resendVerification(dto.email, frontendOrigin);
   }
 
   @Post('login')

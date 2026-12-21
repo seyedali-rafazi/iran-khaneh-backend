@@ -59,3 +59,15 @@ export class UpdateProfileDto {
   @IsString()
   avatarUrl?: string;
 }
+
+export class VerifyEmailDto {
+  @IsString()
+  @IsNotEmpty({ message: 'توکن تایید ایمیل ارسال نشده است' })
+  token: string;
+}
+
+export class ResendVerificationDto {
+  @IsEmail({}, { message: 'لطفاً یک ایمیل معتبر وارد کنید' })
+  @IsNotEmpty({ message: 'وارد کردن ایمیل الزامی است' })
+  email: string;
+}

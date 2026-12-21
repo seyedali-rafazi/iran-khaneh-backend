@@ -67,6 +67,17 @@ model Ticket {
   @@map("tickets")
 }
 
+model CrawlerCache {
+  key       String   @id
+  payload   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("crawler_cache")
+}
+
 enum Role {
   USER
   ADMIN

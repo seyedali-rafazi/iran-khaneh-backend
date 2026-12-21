@@ -39,3 +39,19 @@ export class ReplyTicketDto {
   @IsEnum(TicketStatus)
   status?: TicketStatus;
 }
+
+export class CreateChatTicketDto {
+  @IsString()
+  @IsNotEmpty({ message: 'موضوع تیکت الزامی است' })
+  subject: string;
+
+  @IsString()
+  @MinLength(2, { message: 'متن پیام نمی‌تواند خالی باشد' })
+  message: string;
+}
+
+export class AddTicketMessageDto {
+  @IsString()
+  @IsNotEmpty({ message: 'متن پیام نمی‌تواند خالی باشد' })
+  body: string;
+}

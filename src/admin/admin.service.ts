@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { TicketStatus } from '@prisma/client';
+import { TicketStatus, TicketType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLE_LABELS, UserRole } from '../auth/roles';
 
@@ -20,6 +20,8 @@ export class AdminService {
       regularUserCount,
       emailUsersCount,
       totalTickets,
+      chatTicketsCount,
+      supportMessagesCount,
       openTickets,
       inProgressTickets,
       answeredTickets,
@@ -33,6 +35,8 @@ export class AdminService {
       this.prisma.user.count({ where: { role: UserRole.USER } }),
       this.prisma.user.count({ where: { email: { not: null } } }),
       this.prisma.ticket.count(),
+      this.prisma.ticket.count({ where: { type: TicketType.CHAT_TICKET } }),
+      this.prisma.ticket.count({ where: { type: TicketType.SUPPORT_MESSAGE } }),
       this.prisma.ticket.count({ where: { status: TicketStatus.OPEN } }),
       this.prisma.ticket.count({ where: { status: TicketStatus.IN_PROGRESS } }),
       this.prisma.ticket.count({ where: { status: TicketStatus.ANSWERED } }),
@@ -60,6 +64,8 @@ export class AdminService {
         adminCount,
         regularUserCount,
         totalTickets,
+        chatTicketsCount,
+        supportMessagesCount,
         openTickets,
         inProgressTickets,
         answeredTickets,

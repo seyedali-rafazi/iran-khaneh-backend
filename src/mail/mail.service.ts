@@ -182,4 +182,94 @@ export class MailService {
       text,
     });
   }
+
+  async sendSupportReplyEmail(input: {
+    to: string;
+    fullName?: string;
+    subject: string;
+    originalMessage: string;
+    reply: string;
+  }): Promise<{ id?: string }> {
+    const escapeHtml = (val: string) =>
+      val
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br />');
+
+    const safeName = escapeHtml(input.fullName || 'کاربر گرامی');
+    const safeSubject = escapeHtml(input.subject);
+    const safeOriginal = escapeHtml(input.originalMessage);
+    const safeReply = escapeHtml(input.reply);
+
+    const emailSubject = `پاسخ پشتیبانی: ${input.subject} | ایران خانه`;
+
+    const text = [
+      `سلام ${input.fullName || 'کاربر گرامی'}،`,
+      '',
+      `پاسخ تیم پشتیبانی ایران خانه به پیام شما با موضوع «${input.subject}»:`,
+      '',
+      input.reply,
+      '',
+      '--- پیام شما ---',
+      input.originalMessage,
+      '',
+      'با احترام،',
+      'تیم پشتیبانی ایران خانه',
+    ].join('\n');
+
+    const html = `<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${safeSubject}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#F5F4EF;font-family:Tahoma,Arial,sans-serif;color:#1E231D;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F5F4EF;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E6E4DC;border-radius:20px;overflow:hidden;">
+            <tr>
+              <td style="background-color:#16381C;padding:24px 32px;text-align:center;">
+                <h1 style="margin:0;font-size:21px;font-weight:bold;color:#FFFFFF;">ایران خانه</h1>
+                <p style="margin:6px 0 0;font-size:13px;color:#D6E4D8;">پاسخ تیم پشتیبانی</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 32px;text-align:right;line-height:1.9;font-size:14px;">
+                <p style="margin:0 0 12px;font-size:15px;font-weight:bold;color:#181C17;">
+                  سلام ${safeName} عزیز،
+                </p>
+                <p style="margin:0 0 18px;color:#4C5248;">
+                  پاسخ ما به پیام شما با موضوع <strong>«${safeSubject}»</strong>:
+                </p>
+                <div style="margin:0 0 22px;padding:16px 18px;background-color:#EBF2EC;border:1px solid #C8DACB;border-radius:14px;color:#16381C;font-size:14px;line-height:1.9;">
+                  ${safeReply}
+                </div>
+                <div style="margin:0;padding:14px 16px;background-color:#FAF9F6;border:1px solid #E6E4DC;border-radius:12px;color:#60665B;font-size:12.5px;line-height:1.8;">
+                  <div style="font-weight:bold;color:#4C5248;margin-bottom:6px;">پیام ارسالی شما:</div>
+                  ${safeOriginal}
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 32px;background-color:#FAF9F6;border-top:1px solid #E6E4DC;text-align:center;font-size:11px;color:#7E8279;">
+                © ایران خانه — تیم پشتیبانی
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+    return this.sendEmail({
+      to: input.to,
+      subject: emailSubject,
+      html,
+      text,
+    });
+  }
 }

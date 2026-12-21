@@ -24,8 +24,9 @@ model User {
   createdAt                 DateTime  @default(now())
   updatedAt                 DateTime  @updatedAt
 
-  favorites Favorite[]
-  tickets   Ticket[]
+  favorites      Favorite[]
+  tickets        Ticket[]
+  ticketMessages TicketMessage[]
 
   @@map("users")
 }
@@ -54,6 +55,7 @@ model Favorite {
 model Ticket {
   id        String       @id @default(cuid())
   userId    String?
+  type      TicketType   @default(SUPPORT_MESSAGE)
   fullName  String
   email     String?
   phone     String?
@@ -61,14 +63,33 @@ model Ticket {
   message   String
   status    TicketStatus @default(OPEN)
   reply     String?
+  repliedAt DateTime?
+  closedAt  DateTime?
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
-  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user     User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  messages TicketMessage[]
 
   @@index([userId])
   @@index([status])
+  @@index([type])
   @@map("tickets")
+}
+
+model TicketMessage {
+  id         String           @id @default(cuid())
+  ticketId   String
+  senderId   String?
+  senderRole TicketSenderRole
+  body       String
+  createdAt  DateTime         @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender User?  @relation(fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId])
+  @@map("ticket_messages")
 }
 
 model CrawlerCache {
@@ -80,6 +101,16 @@ model CrawlerCache {
 
   @@index([expiresAt])
   @@map("crawler_cache")
+}
+
+enum TicketType {
+  SUPPORT_MESSAGE
+  CHAT_TICKET
+}
+
+enum TicketSenderRole {
+  USER
+  ADMIN
 }
 
 enum TicketStatus {

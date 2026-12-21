@@ -6,6 +6,7 @@ import { CrawlerCacheModule } from './crawler-cache/crawler-cache.module';
 import { FavoritesModule } from './favorites/favorites.module';
 import { HealthController } from './health.controller';
 import { MailModule } from './mail/mail.module';
+import { NewsletterModule } from './newsletter/newsletter.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { TicketsModule } from './tickets/tickets.module';
 
@@ -21,6 +22,7 @@ import { TicketsModule } from './tickets/tickets.module';
     FavoritesModule,
     TicketsModule,
     CrawlerCacheModule,
+    NewsletterModule,
   ],
   controllers: [HealthController],
 })

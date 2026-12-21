@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto, RegisterDto, UpdateProfileDto } from './dto/auth.dto';
 import { UserRole } from './roles';
@@ -184,6 +185,88 @@ export class AuthService {
       accessToken,
       ...profile,
     };
+  }
+
+  async loginWithGoogle(input: {
+    email: string;
+    name?: string;
+    avatarUrl?: string;
+  }) {
+    const email = normalizeEmail(input.email);
+    if (!email) {
+      throw new BadRequestException('ایمیل حساب گوگل دریافت نشد');
+    }
+
+    const displayName = input.name?.trim() || email.split('@')[0];
+    const avatarUrl = input.avatarUrl?.trim() || null;
+
+    let user = await this.prisma.user.findUnique({ where: { email } });
+
+    if (!user) {
+      const randomPassword = randomBytes(32).toString('hex');
+      const passwordHash = await bcrypt.hash(randomPassword, 10);
+
+      user = await this.prisma.user.create({
+        data: {
+          email,
+          name: displayName,
+          avatarUrl,
+          passwordHash,
+          role: UserRole.USER,
+        },
+      });
+    } else if ((!user.avatarUrl && avatarUrl) || (!user.name && displayName)) {
+      user = await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          ...(user.avatarUrl || !avatarUrl ? {} : { avatarUrl }),
+          ...(user.name || !displayName ? {} : { name: displayName }),
+        },
+      });
+    }
+
+    const accessToken = this.signToken(user.id, user.role);
+    const profile = await this.buildUserResponse(user.id);
+
+    return {
+      message: 'ورود با گوگل با موفقیت انجام شد',
+      accessToken,
+      ...profile,
+    };
+  }
+
+  signOAuthState(payload: { origin: string; callbackUrl: string }): string {
+    return this.jwtService.sign(
+      {
+        type: 'google_oauth_state',
+        origin: payload.origin,
+        callbackUrl: payload.callbackUrl,
+        nonce: randomBytes(16).toString('hex'),
+      },
+      { expiresIn: '10m' },
+    );
+  }
+
+  verifyOAuthState(state: string): { origin: string; callbackUrl: string } {
+    try {
+      const decoded = this.jwtService.verify<{
+        type?: string;
+        origin?: string;
+        callbackUrl?: string;
+      }>(state);
+
+      if (
+        decoded?.type !== 'google_oauth_state' ||
+        !decoded.origin ||
+        !decoded.callbackUrl
+      ) {
+        throw new UnauthorizedException('Invalid OAuth state');
+      }
+
+      return { origin: decoded.origin, callbackUrl: decoded.callbackUrl };
+    } catch {
+      throw new UnauthorizedException('نشست ورود با گوگل منقضی یا نامعتبر است');
+    }
   }
 
   async getMe(userId: string) {

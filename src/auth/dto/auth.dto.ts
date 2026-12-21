@@ -1,4 +1,5 @@
 import {
+  IsEmail,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -10,9 +11,13 @@ export class RegisterDto {
   @IsNotEmpty({ message: 'وارد کردن نام و نام خانوادگی الزامی است' })
   name: string;
 
+  @IsEmail({}, { message: 'لطفاً یک ایمیل معتبر وارد کنید' })
+  @IsNotEmpty({ message: 'وارد کردن ایمیل برای ثبت‌نام و تایید حساب الزامی است' })
+  email: string;
+
+  @IsOptional()
   @IsString()
-  @IsNotEmpty({ message: 'شماره موبایل یا ایمیل الزامی است' })
-  phoneNumber: string;
+  phoneNumber?: string;
 
   @IsString()
   @MinLength(6, { message: 'رمز عبور باید حداقل ۶ کاراکتر باشد' })
@@ -20,9 +25,13 @@ export class RegisterDto {
 }
 
 export class LoginDto {
+  @IsOptional()
+  @IsEmail({}, { message: 'لطفاً یک ایمیل معتبر وارد کنید' })
+  email?: string;
+
+  @IsOptional()
   @IsString()
-  @IsNotEmpty({ message: 'شماره موبایل یا ایمیل الزامی است' })
-  phoneNumber: string;
+  phoneNumber?: string;
 
   @IsString()
   @IsNotEmpty({ message: 'وارد کردن رمز عبور الزامی است' })
@@ -35,7 +44,7 @@ export class UpdateProfileDto {
   name?: string;
 
   @IsOptional()
-  @IsString()
+  @IsEmail({}, { message: 'لطفاً یک ایمیل معتبر وارد کنید' })
   email?: string;
 
   @IsOptional()

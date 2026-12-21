@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { TicketStatus } from '@prisma/client';
+import { isAdminRole } from '../auth/roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTicketDto, ReplyTicketDto } from './dto/ticket.dto';
 
@@ -38,8 +39,8 @@ export class TicketsService {
     return { tickets };
   }
 
-  async findAll(role: string) {
-    if (role !== 'ADMIN') {
+  async findAll(role: number) {
+    if (!isAdminRole(role)) {
       throw new ForbiddenException('دسترسی غیرمجاز');
     }
 
@@ -60,23 +61,23 @@ export class TicketsService {
     return { tickets };
   }
 
-  async findOne(id: string, userId: string, role: string) {
+  async findOne(id: string, userId: string, role: number) {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
 
     if (!ticket) {
       throw new NotFoundException('تیکت یافت نشد');
     }
 
-    if (role !== 'ADMIN' && ticket.userId !== userId) {
+    if (!isAdminRole(role) && ticket.userId !== userId) {
       throw new ForbiddenException('شما اجازه مشاهده این تیکت را ندارید');
     }
 
     return { ticket };
   }
 
-  async reply(id: string, dto: ReplyTicketDto, role: string) {
-    if (role !== 'ADMIN') {
-      throw new ForbiddenException('فقط ادمین می‌تواند به تیکت پاسخ دهد');
+  async reply(id: string, dto: ReplyTicketDto, role: number) {
+    if (!isAdminRole(role)) {
+      throw new ForbiddenException('فقط ادمین یا سوپر ادمین می‌تواند به تیکت پاسخ دهد');
     }
 
     const existing = await this.prisma.ticket.findUnique({ where: { id } });

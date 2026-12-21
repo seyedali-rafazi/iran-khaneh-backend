@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export interface JwtPayload {
   sub: string;
-  role: string;
+  role: number;
 }
 
 function cookieExtractor(req: Request): string | null {

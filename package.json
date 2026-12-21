@@ -12,7 +12,8 @@
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "promote:super-admin": "ts-node scripts/promote-super-admin.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

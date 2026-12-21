@@ -37,7 +37,7 @@ export class TicketsController {
 
   @UseGuards(JwtAuthGuard)
   @Get()
-  findAll(@CurrentUser('role') role: string) {
+  findAll(@CurrentUser('role') role: number) {
     return this.ticketsService.findAll(role);
   }
 
@@ -46,7 +46,7 @@ export class TicketsController {
   findOne(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-    @CurrentUser('role') role: string,
+    @CurrentUser('role') role: number,
   ) {
     return this.ticketsService.findOne(id, userId, role);
   }
@@ -56,7 +56,7 @@ export class TicketsController {
   reply(
     @Param('id') id: string,
     @Body() dto: ReplyTicketDto,
-    @CurrentUser('role') role: string,
+    @CurrentUser('role') role: number,
   ) {
     return this.ticketsService.reply(id, dto, role);
   }

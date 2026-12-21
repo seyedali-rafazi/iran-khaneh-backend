@@ -16,7 +16,7 @@ model User {
   passwordHash String
   address      String     @default("")
   avatarUrl    String?
-  role         Role       @default(USER)
+  role         Int        @default(0) // 0: USER, 1: ADMIN, 2: SUPER_ADMIN
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
@@ -76,11 +76,6 @@ model CrawlerCache {
 
   @@index([expiresAt])
   @@map("crawler_cache")
-}
-
-enum Role {
-  USER
-  ADMIN
 }
 
 enum TicketStatus {

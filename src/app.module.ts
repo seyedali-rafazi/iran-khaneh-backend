@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { CrawlerCacheModule } from './crawler-cache/crawler-cache.module';
 import { FavoritesModule } from './favorites/favorites.module';
@@ -14,6 +15,7 @@ import { TicketsModule } from './tickets/tickets.module';
     }),
     PrismaModule,
     AuthModule,
+    AdminModule,
     FavoritesModule,
     TicketsModule,
     CrawlerCacheModule,

@@ -8,17 +8,16 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto, RegisterDto, UpdateProfileDto } from './dto/auth.dto';
+import { UserRole } from './roles';
 
-function normalizeIdentifier(raw: string): {
-  isEmail: boolean;
-  value: string;
-} {
-  const trimmed = raw.trim();
-  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
-  return {
-    isEmail,
-    value: isEmail ? trimmed.toLowerCase() : trimmed.replace(/\s+/g, ''),
-  };
+function normalizeEmail(raw?: string): string | null {
+  const trimmed = raw?.trim().toLowerCase();
+  return trimmed ? trimmed : null;
+}
+
+function normalizePhone(raw?: string): string | null {
+  const trimmed = raw?.trim().replace(/\s+/g, '');
+  return trimmed ? trimmed : null;
 }
 
 @Injectable()
@@ -28,7 +27,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  private signToken(userId: string, role: string): string {
+  private signToken(userId: string, role: number): string {
     return this.jwtService.sign({ sub: userId, role });
   }
 
@@ -98,19 +97,33 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto) {
-    const { isEmail, value } = normalizeIdentifier(dto.phoneNumber);
-    if (!value) {
-      throw new BadRequestException('شماره موبایل یا ایمیل معتبر وارد کنید');
+    const email = normalizeEmail(dto.email);
+    const phoneNumber = normalizePhone(dto.phoneNumber);
+
+    if (!email) {
+      throw new BadRequestException(
+        'وارد کردن ایمیل معتبر برای ثبت‌نام الزامی است',
+      );
     }
 
-    const existing = await this.prisma.user.findFirst({
-      where: isEmail ? { email: value } : { phoneNumber: value },
+    const existingEmail = await this.prisma.user.findUnique({
+      where: { email },
     });
-
-    if (existing) {
+    if (existingEmail) {
       throw new ConflictException(
-        'این حساب کاربری قبلاً ثبت شده است. لطفاً وارد شوید',
+        'این ایمیل قبلاً ثبت شده است. لطفاً وارد شوید',
       );
+    }
+
+    if (phoneNumber) {
+      const existingPhone = await this.prisma.user.findUnique({
+        where: { phoneNumber },
+      });
+      if (existingPhone) {
+        throw new ConflictException(
+          'این شماره همراه قبلاً ثبت شده است',
+        );
+      }
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
@@ -118,9 +131,10 @@ export class AuthService {
     const user = await this.prisma.user.create({
       data: {
         name: dto.name.trim(),
-        phoneNumber: isEmail ? null : value,
-        email: isEmail ? value : null,
+        email,
+        phoneNumber,
         passwordHash,
+        role: UserRole.USER,
       },
       select: { id: true, role: true },
     });
@@ -136,19 +150,24 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    const { isEmail, value } = normalizeIdentifier(dto.phoneNumber);
+    const email = normalizeEmail(dto.email);
+    const phoneNumber = normalizePhone(dto.phoneNumber);
 
-    const user = await this.prisma.user.findFirst({
-      where: {
-        OR: [{ phoneNumber: value }, { email: value.toLowerCase() }],
-      },
-    });
+    if (!email && !phoneNumber) {
+      throw new BadRequestException(
+        'لطفاً ایمیل یا شماره همراه خود را وارد کنید',
+      );
+    }
+
+    const user = email
+      ? await this.prisma.user.findUnique({ where: { email } })
+      : await this.prisma.user.findUnique({ where: { phoneNumber: phoneNumber! } });
 
     if (!user) {
       throw new UnauthorizedException(
-        isEmail
+        email
           ? 'کاربری با این ایمیل یافت نشد'
-          : 'کاربری با این شماره موبایل یافت نشد',
+          : 'کاربری با این شماره همراه یافت نشد',
       );
     }
 
@@ -179,27 +198,29 @@ export class AuthService {
     if (dto.avatarUrl !== undefined) data.avatarUrl = dto.avatarUrl.trim() || null;
 
     if (dto.email !== undefined) {
-      const email = dto.email.trim().toLowerCase() || null;
+      const email = normalizeEmail(dto.email);
       if (email) {
         const conflict = await this.prisma.user.findFirst({
           where: { email, NOT: { id: userId } },
         });
         if (conflict) {
-          throw new ConflictException('این ایمیل قبلاً توسط کاربر دیگری ثبت شده است');
+          throw new ConflictException(
+            'این ایمیل قبلاً توسط کاربر دیگری ثبت شده است',
+          );
         }
       }
       data.email = email;
     }
 
     if (dto.phoneNumber !== undefined) {
-      const phone = dto.phoneNumber.trim().replace(/\s+/g, '') || null;
+      const phone = normalizePhone(dto.phoneNumber);
       if (phone) {
         const conflict = await this.prisma.user.findFirst({
           where: { phoneNumber: phone, NOT: { id: userId } },
         });
         if (conflict) {
           throw new ConflictException(
-            'این شماره موبایل قبلاً توسط کاربر دیگری ثبت شده است',
+            'این شماره همراه قبلاً توسط کاربر دیگری ثبت شده است',
           );
         }
       }
